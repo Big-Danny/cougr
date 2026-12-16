@@ -73,3 +73,52 @@ A new user should be able to learn the main Cougr runtime from:
 5. one or two canonical examples
 
 If a concept requires diving outside the Soroban-first runtime path to understand basic gameplay flow, that is a product bug.
+
+## Fallible Systems
+
+A system that can reject the current move should be fallible instead of
+panicking. Register it with `add_fallible_context_system`,
+`add_fallible_world_system`, or `add_fallible_system` (on `GameApp` or
+`SimpleScheduler`) and return `Err(SystemError::new(code))`:
+
+```rust
+app.add_fallible_context_system("validate_move", |context| {
+    if invalid_move(context.world()) {
+        return Err(SystemError::new(7));
+    }
+    Ok(())
+});
+```
+
+When a fallible system fails:
+
+- its own queued commands are discarded, never applied;
+- later systems in the same stage do not run;
+- `GameApp::run` / `run_stage` returns
+  `ScheduleError::SystemFailed { system, code }`.
+
+Commands applied by earlier systems in the stage remain applied, and
+direct world writes the failing system made before returning the error
+cannot be undone without a snapshot. The stage is not atomic; in a
+contract call the transaction revert is what discards that state.
+
+Map the code onto your contract error at the boundary:
+
+```rust
+#[contracterror]
+pub enum GameError {
+    InvalidMove = 7,
+}
+
+match app.run(&env) {
+    Ok(()) => Ok(()),
+    Err(ScheduleError::SystemFailed { code, .. }) => {
+        Err(GameError::from_code(code))
+    }
+    Err(_) => Err(GameError::InvalidMove),
+}
+```
+
+Keep the `SystemError` codes and the `#[contracterror]` discriminants in
+one shared list so the mapping stays a plain cast, not a second table
+that can drift.

@@ -390,3 +390,34 @@ fn test_command_queue_mixed_operations() {
     assert!(world.has_component(e1, &symbol_short!("new")));
     assert!(!world.has_component(e1, &symbol_short!("old")));
 }
+
+#[test]
+fn test_fallible_system_error_reaches_game_app_run() {
+    use cougr_core::app::SystemError;
+    use cougr_core::ScheduleError;
+
+    let env = Env::default();
+    let mut app = GameApp::new(&env);
+    app.add_context_system("early", |context| {
+        context.commands().spawn();
+    });
+    app.add_fallible_context_system("validate_move", |context| {
+        context.commands().spawn();
+        Err(SystemError::new(7))
+    });
+    app.add_context_system("late", |context| {
+        context.commands().spawn();
+    });
+
+    let err = app.run(&env).unwrap_err();
+    assert_eq!(
+        err,
+        ScheduleError::SystemFailed {
+            system: "validate_move".to_string(),
+            code: 7,
+        }
+    );
+    // Earlier applied commands remain; the failing system's queue was
+    // discarded and the late system never ran.
+    assert_eq!(app.world().next_entity_id(), 2);
+}
