@@ -11,6 +11,19 @@
 
 ### Added
 
+- **Fallible systems in `cougr_core`** - new public API so a system can
+  return a typed error instead of panicking: `SystemError`,
+  `FallibleSystem`, `FallibleContextSystem`, `FallibleWorldSystem`,
+  `fallible_context_system`, and `fallible_world_system`, plus
+  `add_fallible_system`, `add_fallible_system_with_config`,
+  `add_fallible_system_in_stage`, `add_fallible_context_system`, and
+  `add_fallible_world_system` on both `SimpleScheduler` and `GameApp`.
+  When a fallible system fails, its queued commands are discarded, later
+  systems in the stage do not run, and the caller gets the new
+  `ScheduleError::SystemFailed { system, code }` variant. Note that
+  `ScheduleError` gaining a variant breaks exhaustive `match` statements
+  downstream; add a `SystemFailed` arm (or a wildcard) when upgrading.
+
 - **cougr_core::standards::StandardsError::ScheduleOverflow** - new error variant (code 80) returned by DelayedExecutionPolicy when timestamp arithmetic or operation id counters overflow
 - **`cougr_core::accounts::AccountError::DuplicateDeviceKey`** - new error variant (code 45) returned when attempting to register a device key that is already active, distinguishing "device already registered" from "device limit reached"
 - **`cougr_core::accounts::AccountError::SessionKeyIdCollision`** - new error variant (code 46) returned when attempting to create a session key whose derived identifier matches an existing session
