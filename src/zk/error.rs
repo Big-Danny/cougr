@@ -47,4 +47,8 @@ pub enum ZKError {
     LeafIndexMismatch = 29,
     /// A sparse Merkle tree slot already holds a different key.
     KeyCollision = 30,
+    /// The public input selected for entity binding does not equal the entity ID.
+    EntityBindingMismatch = 31,
+    /// The statement has already been accepted by this contract.
+    StatementAlreadyVerified = 32,
 }
