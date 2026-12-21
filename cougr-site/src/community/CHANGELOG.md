@@ -4,6 +4,12 @@
 
 ### Changed
 
+- `DelayedExecutionPolicy` now limits pending operations to 32 by default.
+  Use `with_max_pending` to configure the limit and `prune_expired` to reclaim
+  expired entries in batches. Scheduling extends storage TTLs. Both execution
+  paths clear the stored payload. Use `execute_ready_payload` to verify the
+  action and retrieve the original bytes. `StandardsError` adds `QueueFull`
+  (81) and `OperationActionMismatch` (82).
 - **Breaking for `zk::experimental::hash_state_root` users.** The state root
   now hashes `0x02 || count_be32 || for each blob: len_be32 || blob` instead of
   the plain concatenation of blobs, so it commits to blob boundaries, count, and
