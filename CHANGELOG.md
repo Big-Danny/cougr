@@ -4,6 +4,14 @@
 
 ### Changed
 
+- **Breaking for `StorageWorld` users.** Persistent storage is now isolated by
+  contract-chosen namespace symbols. The default `cougr` namespace preserves
+  the existing metadata, entity, and component keys. `WorldMetadata` no longer
+  stores the full entity ID list; entity IDs are stored in fixed-size buckets
+  and read with `entity_ids_page`. Existing metadata using the previous layout
+  returns `CougrError::StorageLayoutMismatch`; migrate or clear it before
+  upgrading. `load_metadata` now returns `Result`, and `despawn_entity` takes
+  `&Env` so it can update the bounded index.
 - `DelayedExecutionPolicy` now limits pending operations to 32 by default.
   Use `with_max_pending` to configure the limit and `prune_expired` to reclaim
   expired entries in batches. Scheduling extends storage TTLs. Both execution
@@ -34,6 +42,15 @@
   `1..=max_guardians` before persisting account configuration.
 
 ### Added
+
+- **Namespaced `StorageWorld` with a bounded entity index in `cougr_core`** -
+  new public API so a contract can hold several worlds and large worlds stay
+  within per-entry size and write limits: `StorageWorld::load_metadata_with_namespace`,
+  `StorageWorld::from_simple_world_with_namespace`, and the paged accessor
+  `StorageWorld::entity_ids_page`, plus the new error variant
+  `CougrError::StorageLayoutMismatch` (code 10) returned when metadata written
+  by the previous layout is found. Namespaces must be constants chosen by the
+  contract author, never caller input.
 
 - **`SimpleWorld` size guard for instance storage** -
   `SimpleWorld::encoded_size` returns the world's XDR-encoded size, and
