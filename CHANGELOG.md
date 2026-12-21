@@ -4,6 +4,13 @@
 
 ### Changed
 
+- **Breaking for `examples/blind_auction` users.** `AuctionConfig` adds the
+  `admin`, `commit_deadline`, and `reveal_deadline` fields, which changes its
+  stored layout. `init_auction` now takes those values, requires admin auth,
+  validates the deadlines, and refuses re-initialization. A new `commit_bid`
+  entrypoint stores a bidder-bound binding in persistent storage before the
+  commit deadline, and `reveal_bid` now requires bidder auth, checks the
+  binding and phase window, and allows only one reveal per bidder.
 - **Breaking for `StorageWorld` users.** Persistent storage is now isolated by
   contract-chosen namespace symbols. The default `cougr` namespace preserves
   the existing metadata, entity, and component keys. `WorldMetadata` no longer
